@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finny</title>
+<meta name="apple-mobile-web-app-title" content="Finny">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="finny-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8107a">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{--bg:#fff;--card:#fff;--ink:#24121d;--mute:#806875;--line:#f4dbe9;--brand:#c8107a;--ok:#167a45;--no:#c62828;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input,select{width:100%;margin:4px 0 12px}
+input[type=checkbox]{width:auto;min-height:0;margin-right:8px}
+.pri{background:var(--brand);color:var(--bg);border-color:var(--brand);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:1.1rem;text-transform:capitalize;margin:0}
+h2{font-size:1rem;margin:24px 0 4px}
+#saldo{padding:20px 0;border-bottom:4px solid var(--c);color:var(--c)}
+#saldo strong{display:block;font-size:2.8rem;font-variant-numeric:tabular-nums}
+.tot{display:flex;justify-content:space-between;padding:6px 0;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border-radius:12px}
+li button{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+small{display:block;color:var(--mute)}
+#add{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));border-radius:30px;padding:14px 22px}
+dialog{width:min(94vw,440px);border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:18px}
+dialog::backdrop{background:#0008}
+#msg{min-height:1.4em;color:var(--brand)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mute)}
+nav button[aria-current]{color:var(--brand);font-weight:700;box-shadow:inset 0 3px var(--brand)}
+#add{bottom:calc(64px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:2px 0 8px}
+.bar i{display:block;height:100%;background:var(--brand)}
+.col{display:flex;align-items:flex-end;gap:8px;height:150px}
+.col div{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%}
+.col i{width:40%;background:var(--ok)}.col i+i{background:var(--no)}
+.lab{display:flex;gap:8px;text-align:center}.lab span{flex:1}
+button,input,select{border-radius:14px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#saldo{background:#f6f6f6;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);border:0;border-radius:24px;padding:22px;margin:14px 0}
+#saldo strong{font-weight:300}
+#prev,#next{border:0;color:var(--brand);font-size:1.6rem}
+ul,.box{border:1px solid var(--line);border-radius:18px;padding:0 4px}.box{padding:12px 16px;margin:12px 0}
+li:last-child button{border:0}
+li button{align-items:center}li button span:nth-child(2){flex:1}li svg{color:var(--brand)}
+nav button{display:flex;flex-direction:column;align-items:center;font-size:.75rem}
+nav button[aria-current]{box-shadow:none;background:#fdebf5}
+.col i{background:var(--brand)}.col i+i{background:#f3a6d0}
+#fab{position:fixed;right:16px;bottom:calc(68px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#fab button{display:flex;gap:8px;align-items:center;border-radius:30px;box-shadow:0 4px 14px #c8107a33}
+#add{position:static}
+nav{z-index:5}nav button{min-height:64px;touch-action:manipulation}
+nav svg,#fab svg{pointer-events:none}
+#fab{z-index:6;bottom:calc(76px + env(safe-area-inset-bottom))}
+#map{height:55vh;border-radius:18px;isolation:isolate;position:relative;z-index:0;margin:12px 0}
+nav button{padding:8px 2px}
+#mini{height:190px;border-radius:14px;isolation:isolate;position:relative;z-index:0;margin-bottom:8px}
+.col i{background:#9fdcb8}.col i+i{background:#f6a9cf}
+.prevmap{height:130px;margin:0 8px 10px;border-radius:12px;isolation:isolate;position:relative;z-index:0;pointer-events:none}
+nav button{font-size:.68rem;min-width:0}#l-cats li,#l-pays li{display:flex;justify-content:space-between;align-items:center;padding:0 8px}li .x{width:auto;border:0}
+.row input{margin:0}
+</style>
+</head>
+<body>
+<main>
+ <div style="display:flex;align-items:center;gap:10px;padding-top:12px;color:var(--brand)"><img src="finny-192.png" alt="" width="40" height="40" style="border-radius:11px"><b style="font-size:1.4rem">Finny</b></div>
+ <div class="row" style="padding-top:12px"><button id="prev" aria-label="Mese precedente">‹</button><h1 id="mese"></h1><button id="next" aria-label="Mese successivo">›</button></div>
+ <section id="saldo" aria-live="polite"><span id="stato"></span><strong id="val"></strong></section>
+ <section data-v="home">
+  <div id="totali" class="box"></div>
+  <div id="prev-m" class="box"></div>
+  <h2>Budget del mese</h2><div id="bud"></div>
+  
+ </section>
+ <section data-v="mov" hidden><div id="liste"></div></section>
+ <section data-v="rep" hidden><div id="report"></div></section>
+ <section data-v="map" id="mapsec" hidden><p id="offline" hidden>Sei offline: la mappa richiede Internet.</p><div id="map"></div><div id="places"></div></section>
+ <section data-v="bk" hidden>
+ <h2>Budget</h2><label>Budget mensile (€), valido dal mese mostrato in alto in poi<input id="budget" inputmode="decimal" placeholder="es. 1.500"></label>
+ <h2>Categorie</h2><ul id="l-cats"></ul><p class="row"><input id="n-cats" maxlength="30" placeholder="Nuova categoria"><button data-add="cats">Aggiungi</button></p>
+ <h2>Modalità di pagamento</h2><ul id="l-pays"></ul><p class="row"><input id="n-pays" maxlength="30" placeholder="Nuova modalità"><button data-add="pays">Aggiungi</button></p>
+ <h2>Backup</h2>
+ <p><small id="last"></small></p>
+ <p class="row"><button id="exp">Salva file di backup</button><button id="impb">Ripristina da file</button></p>
+ <input type="file" id="imp" accept=".txt,.json" hidden>
+ <details><summary>Collegamento diretto a OneDrive</summary>
+  <label>ID applicazione (client ID)<input id="cid" autocomplete="off"></label>
+  <p class="row"><button id="up">Salva su OneDrive</button><button id="down">Ripristina da OneDrive</button></p>
+ </details>
+ </section>
+ <p id="msg" role="status"></p>
+</main>
+<nav><button data-go="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Home</button><button data-go="mov"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Movimenti</button><button data-go="rep"><svg viewBox="0 0 24 24"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Report</button><button data-go="map"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg>Mappa</button><button data-go="bk"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg>Impostazioni</button></nav>
+<div id="fab"><button id="scan"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg>Scontrino</button><button id="add" class="pri"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aggiungi</button></div>
+<input type="file" id="photo" accept="image/*" capture="environment" hidden>
+<dialog id="busy"><p role="status">Leggo lo scontrino, può volerci qualche secondo…</p></dialog>
+<dialog id="dlg">
+ <form id="f">
+  <p id="note"></p>
+  <label>Tipo<select id="t"><option value="s">Spesa varia</option><option value="f">Spesa fissa</option><option value="e">Entrata</option></select></label>
+  <label>Descrizione<input id="d" required maxlength="60"></label>
+  <label>Importo (€)<input id="c" inputmode="decimal" required></label>
+  <label id="catl">Categoria<select id="cat"></select></label>
+  <label>Luogo (facoltativo)<input id="place" maxlength="80" placeholder="es. Esselunga, via Ripamonti, Milano"></label>
+  <p class="row"><button type="button" id="here">Sono qui</button><button type="button" id="find">Cerca il nome</button></p>
+  <div id="mini" hidden></div>
+  <p><small id="posmsg" role="status"></small><a id="gmaps" target="_blank" rel="noopener">Apri in Google Maps</a> <button type="button" id="nopos">Togli punto</button></p>
+  <div id="ratel"><label>Numero di rate (1 = pagamento unico)<input id="nr" type="number" inputmode="numeric" min="1" max="360"></label>
+  <label id="model">L’importo scritto è<select id="mode"><option value="tot">Il totale da dividere</option><option value="rata">La singola rata</option></select></label></div>
+  <label>Data (o prima rata)<input id="date" type="date" required></label>
+  <label>Modalità di pagamento<select id="pay"></select></label>
+  <p id="repl"><label><input type="checkbox" id="rep">Si ripete ogni mese</label></p>
+  <div class="row"><button type="button" id="del">Elimina</button><span><button type="button" id="close">Annulla</button> <button class="pri">Salva</button></span></div>
+ </form>
+</dialog>
+<script src="tesseract.min.js"></script>
+<script src="leaflet.js"></script>
+<script src="app.js"></script>
+<script src="map.js"></script>
+<script src="scan.js"></script>
+</body>
+</html>
