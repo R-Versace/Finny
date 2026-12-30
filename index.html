@@ -68,6 +68,7 @@ nav button{padding:8px 2px}
 .prevmap{height:130px;margin:0 8px 10px;border-radius:12px;isolation:isolate;position:relative;z-index:0;pointer-events:none}
 nav button{font-size:.68rem;min-width:0}#l-cats li,#l-pays li{display:flex;justify-content:space-between;align-items:center;padding:0 8px}li .x{width:auto;border:0}
 .row input{margin:0}
+.ico{width:74px;flex:none;margin:0}#l-cats li,#l-pays li{gap:10px;padding:4px 8px}#l-cats li span,#l-pays li span{flex:1}.em{font-size:1.4rem}
 </style>
 </head>
 <body>
@@ -86,8 +87,8 @@ nav button{font-size:.68rem;min-width:0}#l-cats li,#l-pays li{display:flex;justi
  <section data-v="map" id="mapsec" hidden><p id="offline" hidden>Sei offline: la mappa richiede Internet.</p><div id="map"></div><div id="places"></div></section>
  <section data-v="bk" hidden>
  <h2>Budget</h2><label>Budget mensile (€), valido dal mese mostrato in alto in poi<input id="budget" inputmode="decimal" placeholder="es. 1.500"></label>
- <h2>Categorie</h2><ul id="l-cats"></ul><p class="row"><input id="n-cats" maxlength="30" placeholder="Nuova categoria"><button data-add="cats">Aggiungi</button></p>
- <h2>Modalità di pagamento</h2><ul id="l-pays"></ul><p class="row"><input id="n-pays" maxlength="30" placeholder="Nuova modalità"><button data-add="pays">Aggiungi</button></p>
+ <h2>Categorie</h2><ul id="l-cats"></ul><p class="row"><select class="ico" id="i-cats" aria-label="Icona"></select><input id="n-cats" maxlength="30" placeholder="Nuova categoria"><button data-add="cats">Aggiungi</button></p>
+ <h2>Modalità di pagamento</h2><ul id="l-pays"></ul><p class="row"><select class="ico" id="i-pays" aria-label="Icona"></select><input id="n-pays" maxlength="30" placeholder="Nuova modalità"><button data-add="pays">Aggiungi</button></p>
  <h2>Backup</h2>
  <p><small id="last"></small></p>
  <p class="row"><button id="exp">Salva file di backup</button><button id="impb">Ripristina da file</button></p>

@@ -8,7 +8,7 @@ const dayIn=(x,m)=>{const[y,a]=m.split('-').map(Number);return m+'-'+String(Math
 const CATS=['Alimentari','Casa','Bollette','Trasporti','Salute','Svago','Abbigliamento','Scuola e figli','Altro'];
 const parse=s=>{let v=s.replace(/[\s€]/g,'');if(v.includes(',')||/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'').replace(',','.');return Math.round(Number(v)*100)};
 const budgetFor=m=>{const b=data.budget||{},k=Object.keys(b).filter(k=>k<=m).sort().pop();return k?b[k]:0};
-const bar=(n,v,max,extra='')=>`<div class="tot"><span>${esc(n)}</span><span>${eur(v)}${extra}</span></div><div class="bar"><i style="width:${max?Math.min(100,v/max*100):0}%"></i></div>`;
+const bar=(n,v,max,extra='')=>`<div class="tot"><span>${DEF[n]||(data.icons||{})[n]||data.cats.includes(n)||data.pays.includes(n)?esc(iconOf(n))+' ':''}${esc(n)}</span><span>${eur(v)}${extra}</span></div><div class="bar"><i style="width:${max?Math.min(100,v/max*100):0}%"></i></div>`;
 function report(list,out){
  const group=k=>Object.entries(list.filter(x=>x.t!=='e').reduce((o,x)=>{const n=k(x);o[n]=(o[n]||0)+x.c;return o},{})).sort((a,b)=>b[1]-a[1]);
  const block=(t,k)=>`<h2>${t}</h2>`+(group(k).map(([n,v])=>bar(n,v,out,`, ${Math.round(v/out*100)}%`)).join('')||'<small>Nessuna uscita in questo mese.</small>');
@@ -19,8 +19,11 @@ function report(list,out){
   `<h2>Ultimi 6 mesi</h2><small>Verdino: entrate. Rosino: uscite.</small><div class="col" aria-hidden="true">${six.map(r=>`<div><i style="height:${r.e/max*100}%"></i><i style="height:${r.u/max*100}%"></i></div>`).join('')}</div><div class="lab">${six.map(r=>`<span>${name(r.m)}</span>`).join('')}</div>`+
   six.map(r=>`<div class="tot"><span>${name(r.m)} ${r.m.slice(0,4)}</span><span>${eur(r.e)} − ${eur(r.u)} = ${eur(r.e-r.u)}</span></div>`).join('');
 }
-const ICONS={Alimentari:'M3 4h2l2 12h11l2-8H6M9 20h.01M17 20h.01',Casa:'M3 11l9-8 9 8v10H3z',Bollette:'M13 2L5 13h6l-1 9 9-12h-6z',Trasporti:'M4 16V9l2-4h12l2 4v7zM7 19v-3M17 19v-3M4 10h16',Salute:'M12 20S3 15 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 15 12 20 12 20z',Svago:'M12 3l3 6 6 1-4.500 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z',Abbigliamento:'M8 3L3 7l3 4 1-1v11h10V10l1 1 3-4-5-4a4 4 0 0 1-8 0z','Scuola e figli':'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5',Altro:'M5 12h.01M12 12h.01M19 12h.01',Entrata:'M12 4v16M6 14l6 6 6-6'};
-const icon=x=>`<svg viewBox="0 0 24 24"><path d="${ICONS[x.t==='e'?'Entrata':x.cat]||ICONS.Altro}"/></svg>`;
+const EMOJI=[...'🛒🏠💡🚗💊🎉👕🎓💶💳🏦📱💵🅿️'.replace('🅿️',''),'🍽️','☕','⛽','🚌','✈️','🐶','🎁','🏋️','🎬','📚','👶','💇','🔧','🌐','📺','🛡️','🧾','💰','🏷️','📦'];
+const DEF={Alimentari:'🛒',Casa:'🏠',Bollette:'💡',Trasporti:'🚗',Salute:'💊',Svago:'🎉',Abbigliamento:'👕','Scuola e figli':'🎓',Altro:'📦',Contanti:'💵',Bancomat:'🏧','Carta di credito':'💳',Bonifico:'🏦','Addebito in conto':'🧾',PayPal:'📱'};
+const iconOf=n=>(data.icons||{})[n]||DEF[n]||'🏷️';
+const emojiList=cur=>[...new Set([cur,...EMOJI,...Object.values(DEF)])].map(e=>`<option${e===cur?' selected':''}>${esc(e)}</option>`).join('');
+const icon=x=>`<span class="em">${x.t==='e'?'💰':esc(iconOf(x.cat||'Altro'))}</span>`;
 /* Previsione: uscite già registrate + spesa varia stimata per i giorni restanti */
 function forecast(e,f,s,list,bud){
  const now=new Date(),cur=ym(now),box=$('prev-m');
@@ -41,12 +44,12 @@ const say=t=>$('msg').textContent=t;
 /* Database locale IndexedDB: un record per movimento, più le impostazioni */
 const PAYS=['Contanti','Bancomat','Carta di credito','Bonifico','Addebito in conto','PayPal','Altro'];
 let db,ready=false;
-const normalize=d=>{d.cats=d.cats&&d.cats.length?d.cats:[...CATS];d.pays=d.pays&&d.pays.length?d.pays:[...PAYS];d.budget=d.budget||{};return d};
+const normalize=d=>{d.cats=d.cats&&d.cats.length?d.cats:[...CATS];d.pays=d.pays&&d.pays.length?d.pays:[...PAYS];d.budget=d.budget||{};d.icons=d.icons||{};return d};
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 function write(){
  const tx=db.transaction(['movimenti','impostazioni'],'readwrite'),m=tx.objectStore('movimenti');
  m.clear();data.items.forEach(x=>m.put(x));
- tx.objectStore('impostazioni').put({budget:data.budget,cats:data.cats,pays:data.pays},'app');
+ tx.objectStore('impostazioni').put({icons:data.icons,budget:data.budget,cats:data.cats,pays:data.pays},'app');
  return new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=()=>no(tx.error)});
 }
 async function load(){
@@ -67,8 +70,10 @@ function save(){
  if(!ready)return alert('Dati non ancora caricati: riprova tra un momento.');
  write().catch(()=>alert('Salvataggio non riuscito: memoria piena o bloccata.'));render();
 }
-const options=(id,list,cur)=>{$(id).innerHTML=[...new Set([...list,...(cur?[cur]:[])])].map(c=>`<option>${esc(c)}</option>`).join('');$(id).value=cur||list[0]};
-function settings(){for(const k of['cats','pays'])$('l-'+k).innerHTML=data[k].map((n,i)=>`<li><span>${esc(n)}</span><button class="x" data-k="${k}" data-i="${i}" aria-label="Elimina ${esc(n)}">✕</button></li>`).join('')}
+const options=(id,list,cur)=>{$(id).innerHTML=[...new Set([...list,...(cur?[cur]:[])])].map(c=>`<option value="${esc(c)}">${esc(iconOf(c))} ${esc(c)}</option>`).join('');$(id).value=cur||list[0]};
+function settings(){
+ for(const k of['cats','pays'])$('i-'+k).innerHTML=emojiList($('i-'+k).value||'🏷️');
+ for(const k of['cats','pays'])$('l-'+k).innerHTML=data[k].map((n,i)=>`<li><select class="ico" data-name="${esc(n)}" aria-label="Icona di ${esc(n)}">${emojiList(iconOf(n))}</select><span>${esc(n)}</span><button class="x" data-k="${k}" data-i="${i}" aria-label="Elimina ${esc(n)}">✕</button></li>`).join('')}
 function render(){
  if(!data.cats)normalize(data);settings();
  const list=data.items.filter(x=>inMonth(x,month));
@@ -89,7 +94,7 @@ function render(){
  if(typeof drawMap==='function')drawMap(list);
  $('liste').innerHTML=[['e','Entrate'],['f','Spese fisse'],['s','Spese varie']].map(([t,n])=>{
   const r=list.filter(x=>x.t===t).sort((a,b)=>dayIn(b,month).localeCompare(dayIn(a,month)));
-  return r.length?`<h2>${n}</h2><ul>`+r.map(x=>`<li><button data-id="${esc(x.id)}">${icon(x)}<span>${esc(x.d)}<small>${dayIn(x,month).split('-').reverse().join('/')}, ${x.t==='e'?'':esc(x.cat||'Altro')+', '}${esc(x.pay)}${x.rep?', ogni mese':''}${x.rata?`, rata ${+x.rata.i} di ${+x.rata.n}, da pagare dopo questa: ${eur(data.items.filter(y=>y.rata&&y.rata.g===x.rata.g&&y.rata.i>x.rata.i).reduce((a,y)=>a+y.c,0))}`:''}</small></span><span>${eur(x.c)}</span></button></li>`).join('')+'</ul>':''}).join('');
+  return r.length?`<h2>${n}</h2><ul>`+r.map(x=>`<li><button data-id="${esc(x.id)}">${icon(x)}<span>${esc(x.d)}<small>${dayIn(x,month).split('-').reverse().join('/')}, ${x.t==='e'?'':esc(x.cat||'Altro')+', '+esc(iconOf(x.pay))+' '}${esc(x.pay)}${x.rep?', ogni mese':''}${x.rata?`, rata ${+x.rata.i} di ${+x.rata.n}, da pagare dopo questa: ${eur(data.items.filter(y=>y.rata&&y.rata.g===x.rata.g&&y.rata.i>x.rata.i).reduce((a,y)=>a+y.c,0))}`:''}</small></span><span>${eur(x.c)}</span></button></li>`).join('')+'</ul>':''}).join('');
  $('last').textContent=localStorage.getItem('lastBackup')?'Ultimo backup: '+localStorage.getItem('lastBackup'):'Nessun backup ancora eseguito.';
 }
 function open(x){
@@ -137,10 +142,11 @@ document.querySelector('[data-v="bk"]').addEventListener('click',ev=>{
  const{add,k,i}=ev.target.dataset;
  if(add){const n=$('n-'+add).value.trim();if(!n)return;
   if(data[add].some(v=>v.toLowerCase()===n.toLowerCase()))return say('Voce già presente.');
-  data[add].push(n);$('n-'+add).value='';save()}
+  data[add].push(n);data.icons[n]=$('i-'+add).value||'🏷️';$('n-'+add).value='';save()}
  if(k){if(data[k].length<2)return say('Deve restare almeno una voce.');
   if(confirm(`Eliminare “${data[k][i]}”? I movimenti già salvati non cambiano.`)){data[k].splice(i,1);save()}}
 });
+document.querySelector('[data-v="bk"]').addEventListener('change',ev=>{const n=ev.target.dataset.name;if(n){data.icons[n]=ev.target.value;save()}});
 document.querySelector('nav').onclick=ev=>{const g=ev.target.closest('[data-go]')?.dataset.go;if(!g)return;
  document.querySelectorAll('[data-v]').forEach(s=>s.hidden=s.dataset.v!==g);
  document.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===g?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -161,7 +167,7 @@ function restore(text){
  let d;try{d=JSON.parse(text)}catch(e){}
  const ok=d&&d.v===1&&Array.isArray(d.items)&&d.items.every(x=>x&&typeof x.id==='string'&&['e','f','s'].includes(x.t)&&Number.isInteger(x.c)&&/^\d{4}-\d\d-\d\d$/.test(x.date));
  if(!ok)return say('Questo file non è un backup valido.');
- if(confirm(`Sostituire i dati attuali con il backup (${d.items.length} voci)?`)){data=normalize({...d,cats:d.cats||data.cats,pays:d.pays||data.pays});save();say('Backup ripristinato.')}
+ if(confirm(`Sostituire i dati attuali con il backup (${d.items.length} voci)?`)){data=normalize({...d,cats:d.cats||data.cats,pays:d.pays||data.pays,icons:d.icons||data.icons});save();say('Backup ripristinato.')}
 }
 $('exp').onclick=async()=>{
  const file=new File([JSON.stringify(data)],`spese-backup-${new Date().toISOString().slice(0,10)}.txt`,{type:'text/plain'});
